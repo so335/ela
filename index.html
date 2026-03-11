@@ -1,0 +1,162 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تحدي معاني حرف الجر (إِلَى)</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap');
+        body { font-family: 'Cairo', sans-serif; background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%); display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
+        .game-container { background: white; width: 95%; max-width: 700px; padding: 40px; border-radius: 25px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); border: 5px solid #ea580c; text-align: center; }
+        .screen { display: none; }
+        .active { display: block; }
+        h1 { color: #9a3412; margin-bottom: 25px; }
+        input[type="text"] { padding: 15px; width: 80%; border: 2px solid #fed7aa; border-radius: 12px; font-size: 18px; margin-bottom: 20px; outline: none; }
+        input[type="text"]:focus { border-color: #ea580c; }
+        .btn-action { background: #ea580c; color: white; border: none; padding: 15px 40px; border-radius: 15px; font-size: 20px; cursor: pointer; transition: 0.3s; }
+        .btn-action:hover { background: #c2410c; transform: scale(1.05); }
+        .question-text { font-size: 22px; font-weight: bold; margin-bottom: 25px; color: #1e293b; background: #fffaf5; padding: 25px; border-radius: 15px; border-right: 8px solid #ea580c; }
+        .options-grid { display: grid; gap: 15px; }
+        .option-btn { background: #fff; border: 2px solid #fdba74; padding: 15px; border-radius: 12px; cursor: pointer; font-size: 18px; transition: 0.2s; color: #431407; }
+        .option-btn:hover { border-color: #ea580c; background: #fff7ed; }
+        .feedback { margin-top: 20px; font-weight: bold; font-size: 18px; height: 30px; }
+        .correct { color: #15803d; }
+        .wrong { color: #b91c1c; }
+        .final-msg { font-size: 26px; font-weight: bold; color: #9a3412; margin: 20px 0; }
+        .score-display { font-size: 60px; color: #ea580c; font-weight: bold; margin: 10px 0; }
+        .reinforcement { font-size: 20px; padding: 25px; border-radius: 15px; margin-top: 20px; line-height: 1.6; }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <!-- شاشة البداية -->
+    <div id="start-screen" class="screen active">
+        <h1>مرحباً بكِ في واحة معاني (إِلَى) 🌿</h1>
+        <p style="font-size: 18px; color: #7c2d12;">اختبري مهارتكِ في تحديد معاني حرف الجر "إلى" كما وردت في مقرركِ الدراسي.</p>
+        <input type="text" id="student-name" placeholder="اكتبي اسمكِ الجميل هنا...">
+        <br>
+        <button class="btn-action" onclick="startGame()">ابدأ الرحلة 🏁</button>
+    </div>
+
+    <!-- شاشة الأسئلة -->
+    <div id="quiz-screen" class="screen">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 15px; color: #7c2d12; font-weight: bold;">
+            <span>المتألقة: <span id="display-name"></span></span>
+            <span>السؤال: <span id="q-progress">1</span> / 7</span>
+        </div>
+        <div class="question-text" id="question-content"></div>
+        <div class="options-grid" id="options-container"></div>
+        <div id="feedback-text" class="feedback"></div>
+    </div>
+
+    <!-- شاشة النتائج -->
+    <div id="result-screen" class="screen">
+        <h1>حصاد الرحلة 🌟</h1>
+        <div class="final-msg" id="final-greeting"></div>
+        <div class="score-display"><span id="final-score">0</span> / 7</div>
+        <div id="reinforcement-area" class="reinforcement"></div>
+        <br>
+        <button class="btn-action" onclick="location.reload()">إعادة التحدي 🔄</button>
+    </div>
+</div>
+
+<script>
+    // البيانات مستخلصة مباشرة من المصادر (معاني "إلى")
+    const questionsData = [
+        { q: "وصلتُ إلى المدرسة باكراً.", options: ["النهاية في المكان", "النهاية في الزمان", "الاتجاه حساً"], answer: "النهاية في المكان" },
+        { q: "سهرتُ إلى مطلع الفجر.", options: ["النهاية في المكان", "النهاية في الزمان", "معنى عند"], answer: "النهاية في الزمان" },
+        { q: "أريد الذهاب إلى المحطة.", options: ["الاتجاه معنىً", "التفصيل", "الاتجاه حساً"], answer: "الاتجاه حساً" },
+        { q: "هدتني نصيحتك إلى الصواب.", options: ["الاتجاه معنىً", "معنى قرب", "النهاية في المكان"], answer: "الاتجاه معنىً" },
+        { q: "يتفرع التعليم إلى ثلاثة أصناف: الأساسي والثانوي والعالي.", options: ["الاتجاه حساً", "التفصيل", "معنى عند"], answer: "التفصيل" },
+        { q: "جلست إلى المائدة.", options: ["النهاية في الزمان", "معنى قرب", "التفصيل"], answer: "معنى قرب" },
+        { q: "السفر أحب إليّ من الإقامة.", options: ["معنى عند", "الاتجاه معنىً", "معنى قرب"], answer: "معنى عند" }
+    ];
+
+    let currentIdx = 0;
+    let score = 0;
+    let studentName = "";
+
+    function startGame() {
+        studentName = document.getElementById('student-name').value;
+        if (studentName.trim() === "") {
+            alert("من فضلكِ، ادخلي اسمكِ أولاً!");
+            return;
+        }
+        document.getElementById('display-name').innerText = studentName;
+        showScreen('quiz-screen');
+        loadQuestion();
+    }
+
+    function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+    }
+
+    function loadQuestion() {
+        const data = questionsData[currentIdx];
+        document.getElementById('q-progress').innerText = currentIdx + 1;
+        document.getElementById('question-content').innerText = `ما معنى (إِلَى) في جملة: "${data.q}"؟`;
+        document.getElementById('feedback-text').innerText = "";
+        
+        const container = document.getElementById('options-container');
+        container.innerHTML = "";
+        
+        data.options.sort(() => Math.random() - 0.5).forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(opt, data.answer);
+            container.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selected, correct) {
+        const fb = document.getElementById('feedback-text');
+        const btns = document.querySelectorAll('.option-btn');
+        btns.forEach(b => b.disabled = true);
+
+        if (selected === correct) {
+            score++;
+            fb.innerText = "رائع! إجابة دقيقة ✅";
+            fb.className = "feedback correct";
+        } else {
+            fb.innerText = `للأسف! المعنى الصحيح هو: ${correct} ❌`;
+            fb.className = "feedback wrong";
+        }
+
+        setTimeout(() => {
+            currentIdx++;
+            if (currentIdx < questionsData.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }, 1500);
+    }
+
+    function showResults() {
+        showScreen('result-screen');
+        document.getElementById('final-score').innerText = score;
+        document.getElementById('final-greeting').innerText = `بوركت جهودكِ يا: ${studentName}`;
+        
+        const area = document.getElementById('reinforcement-area');
+        if (score === 7) {
+            area.innerHTML = "🏆 أنتِ متميزة استثنائية! لقد أتقنتِ كافة معاني (إِلَى) بنجاح باهر. استمري في هذا التألق!";
+            area.style.background = "#dcfce7"; area.style.color = "#166534";
+        } else if (score >= 5) {
+            area.innerHTML = "✨ رائعة جداً! لديكِ فهم عميق للمادة العلمية. مراجعة بسيطة للصفحة 105 ستجعلكِ في القمة دائماً.";
+            area.style.background = "#fff9db"; area.style.color = "#854d0e";
+        } else if (score >= 3) {
+            area.innerHTML = "👍 محاولة طيبة يا بطلة! أنصحكِ بالعودة للجدول في مصدركِ الدراسي لضبط المعاني التي التبست عليكِ.";
+            area.style.background = "#ffedd5"; area.style.color = "#9a3412";
+        } else {
+            area.innerHTML = "📚 لا بأس يا عزيزتي، العلم يحتاج للمثابرة. اقرئي الأمثلة في الصفحة 105 مرة أخرى وستحققين نتيجة أفضل بالتأكيد!";
+            area.style.background = "#fee2e2"; area.style.color = "#991b1b";
+        }
+    }
+</script>
+
+</body>
+</html>
